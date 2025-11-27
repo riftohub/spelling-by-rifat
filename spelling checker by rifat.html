@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Checker By Rifat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; user-select: none; outline: none; }
+
+        body {
+            margin: 0; font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 50% 0%, hsla(250,70%,20%,1) 0, transparent 60%), 
+                radial-gradient(at 80% 10%, hsla(300,60%,15%,1) 0, transparent 50%);
+            color: white; height: 100vh;
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+        }
+
+        .app-container { width: 100%; max-width: 600px; padding: 20px; position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+        
+        /* SCREEN LAYOUTS */
+        .screen { 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            animation: fadeIn 0.4s ease; 
+        }
+        .screen.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1.logo {
+            font-size: 3.5rem; font-weight: 900; margin: 0; text-align: center;
+            background: linear-gradient(to right, #a78bfa, #f472b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        p.subtitle { color: #94a3b8; letter-spacing: 3px; font-size: 0.8rem; margin-bottom: 5px; text-align: center; }
+        .word-count-badge { color: #10b981; font-size: 0.85rem; padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.2); background: rgba(16, 185, 129, 0.1); margin-bottom: 20px; }
+        .section-title { color: #cbd5e1; font-size: 0.75rem; margin: 15px 0 8px 0; text-transform: uppercase; letter-spacing: 1px; width: 100%; }
+
+        /* CONTROLS */
+        .grid-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+        .grid-box-timer { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+        
+        .select-btn {
+            background: var(--glass); border: 1px solid var(--border); padding: 15px;
+            border-radius: 12px; color: #cbd5e1; cursor: pointer; transition: 0.3s;
+            text-align: center; font-weight: 600; font-size: 1rem;
+        }
+        .select-btn:hover { border-color: var(--primary); background: rgba(255,255,255,0.1); }
+        .select-btn.active { background: var(--primary); border-color: var(--primary); color: white; box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+
+        .launch-btn {
+            background: linear-gradient(90deg, var(--primary), var(--secondary)); border: none; width: 100%; padding: 16px;
+            border-radius: 16px; color: white; font-size: 1.2rem; font-weight: 800; margin-top: 30px;
+            cursor: pointer; box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3); transition: 0.3s;
+        }
+        .launch-btn:hover { transform: translateY(-3px); box-shadow: 0 20px 40px rgba(99, 102, 241, 0.5); }
+
+        /* GAME UI */
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .timer { font-size: 2rem; font-weight: 700; color: #f472b6; font-variant-numeric: tabular-nums; }
+        .stop-btn { background: rgba(239, 68, 68, 0.2); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.3); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        
+        .speaker-container {
+            width: 100px; height: 100px; background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 3rem; cursor: pointer; box-shadow: 0 0 40px rgba(99, 102, 241, 0.4);
+            margin: 10px auto 30px auto; transition: 0.1s; position: relative;
+        }
+        .speaker-container:active { transform: scale(0.9); }
+
+        input {
+            width: 100%; background: rgba(0,0,0,0.4); border: 2px solid #334155; padding: 18px;
+            font-size: 1.6rem; text-align: center; color: white; border-radius: 12px;
+            font-family: inherit; margin-bottom: 15px; transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent); box-shadow: 0 0 20px rgba(236, 72, 153, 0.2); }
+        .shake { animation: shake 0.4s ease-in-out; border-color: var(--error) !important; }
+        @keyframes shake { 0%, 100% {transform:translateX(0);} 25% {transform:translateX(-10px);} 75% {transform:translateX(10px);} }
+        
+        .actions { display: flex; gap: 10px; width: 100%; }
+        .check-btn { background: var(--success); color: black; border: none; flex: 2; padding: 14px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 1.1rem; }
+        .skip-btn { background: var(--warning); color: black; border: none; flex: 1; padding: 14px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 1rem; }
+        
+        .peek-area { margin-top: 20px; color: #64748b; font-size: 0.9rem; cursor: pointer; transition: 0.3s; }
+        .peek-area span { filter: blur(8px); transition: 0.2s; font-weight: bold; color: white; margin-left: 10px; }
+        .peek-area:active span, .peek-area.active span { filter: blur(0px); }
+
+        /* SETTINGS & SIDEBAR */
+        .settings-btn { position: fixed; top: 20px; right: 20px; font-size: 1.5rem; color: #64748b; cursor: pointer; z-index: 50; transition: 0.3s; }
+        .settings-btn:hover { color: white; transform: rotate(90deg); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 100; display: none; justify-content: center; align-items: center; }
+        .modal { background: #1e293b; padding: 30px; border-radius: 20px; width: 90%; max-width: 350px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        
+        select, input[type="range"] { width: 100%; padding: 10px; margin: 10px 0 20px 0; background: #0f172a; color: white; border: 1px solid var(--border); border-radius: 8px; }
+
+        /* Voice Control Row */
+        .voice-control-row { display: flex; gap: 10px; align-items: center; margin: 10px 0 20px 0; }
+        .voice-control-row select { margin: 0; flex-grow: 1; }
+        .voice-preview-btn { background: var(--primary); color: white; border: none; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .voice-preview-btn:hover { background: #8b5cf6; }
+
+        .sidebar-toggle { position: fixed; top: 20px; left: 20px; font-size: 1.5rem; color: #64748b; cursor: pointer; z-index: 50; transition: 0.3s; }
+        .sidebar-toggle:hover { color: white; }
+        .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 340px; background: #0f172a; border-right: 1px solid var(--border); transform: translateX(-100%); transition: 0.3s; z-index: 40; display: flex; flex-direction: column; }
+        .sidebar.open { transform: translateX(0); box-shadow: 10px 0 50px rgba(0,0,0,0.8); }
+        
+        .sidebar-tabs { display: flex; border-bottom: 1px solid var(--border); margin-top: 60px; }
+        .tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-weight: bold; color: #64748b; transition: 0.3s; }
+        .tab.active { color: white; border-bottom: 2px solid var(--primary); background: rgba(255,255,255,0.05); }
+        .sidebar-content { flex: 1; overflow-y: auto; padding: 20px; }
+
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: #a78bfa; font-size: 0.9rem; font-weight: bold; }
+        .clear-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+        .clear-btn:hover { color: white; }
+
+        /* --- MISTAKE HISTORY STYLES --- */
+        .hist-card { background: rgba(239, 68, 68, 0.1); margin-bottom: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); overflow: hidden; }
+        .hist-summary { display: flex; justify-content: space-between; align-items: center; padding: 12px; cursor: pointer; list-style: none; }
+        .hist-summary::-webkit-details-marker { display: none; }
+        .hist-summary::after { content: '▼'; font-size: 0.8rem; color: #ef4444; transition: 0.3s; }
+        .hist-card[open] .hist-summary::after { transform: rotate(180deg); }
+        .wrong-title { color: #ef4444; font-weight: 700; font-size: 1.1rem; text-decoration: line-through; }
+        .hist-search-btn { background: rgba(255,255,255,0.1); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; text-decoration: none; margin-left: auto; margin-right: 10px; transition: 0.2s; }
+        .hist-search-btn:hover { background: var(--primary); }
+        .hist-details { background: rgba(0,0,0,0.4); padding: 15px; border-top: 1px solid rgba(239, 68, 68, 0.2); }
+        .correct-answer-row { display: flex; align-items: center; gap: 10px; color: #10b981; font-weight: 800; font-size: 1.2rem; margin-bottom: 10px; text-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+        .mistake-list { list-style: none; padding: 0; margin: 0; }
+        .mistake-item { color: #94a3b8; font-size: 0.9rem; margin-bottom: 4px; text-decoration: line-through; }
+        
+        /* DICTIONARY STYLES */
+        .dict-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .dict-word { font-weight: bold; font-size: 1.1rem; color: var(--warning); }
+        .dict-link { color: #a78bfa; font-size: 0.85rem; text-decoration: none; border: 1px solid #a78bfa; padding: 5px 10px; border-radius: 5px; transition: 0.3s; }
+        .dict-link:hover { background: #a78bfa; color: black; }
+
+        /* RETEST BUTTONS */
+        .retest-grid { display: flex; gap: 10px; margin-top: 15px; width: 100%; }
+        .retest-btn { flex: 1; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .retest-miss { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .retest-miss:hover { background: #ef4444; color: white; }
+        .retest-corr { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+        .retest-corr:hover { background: #10b981; color: white; }
+
+        /* RESULT SCREEN CARD */
+        .result-card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--border); padding: 40px; border-radius: 20px; text-align: center; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+
+        .footer { position: fixed; bottom: 10px; width: 100%; text-align: center; font-size: 10px; letter-spacing: 3px; color: #475569; text-transform: uppercase; }
+        
+        /* SHORTCUT TIPS */
+        .tips-container { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .tip-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; color: #cbd5e1; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px; }
+        .tip-key { color: #a78bfa; font-weight: bold; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></div>
+    <div class="settings-btn" onclick="openSettings()"><i class="fa-solid fa-gear"></i></div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-tabs">
+            <div class="tab active" onclick="switchTab('history')">Mistakes</div>
+            <div class="tab" onclick="switchTab('dictionary')">Dictionary</div>
+        </div>
+        
+        <!-- HISTORY TAB -->
+        <div id="historyTab" class="sidebar-content">
+            <div class="section-header">
+                <span>Mistake Log</span>
+                <button class="clear-btn" onclick="clearHistory()"><i class="fa-solid fa-trash"></i> Clear</button>
+            </div>
+            <div id="historyList" style="color:#64748b; font-size:0.9rem; text-align:center; margin-top:20px;">No mistakes yet!</div>
+        </div>
+
+        <!-- DICTIONARY TAB -->
+        <div id="dictionaryTab" class="sidebar-content" style="display: none;">
+            <div class="section-header">
+                <span>Saved Words</span>
+                <button class="clear-btn" onclick="clearDictionary()"><i class="fa-solid fa-trash"></i> Clear</button>
+            </div>
+            <div id="dictList" style="color:#64748b; font-size:0.9rem; text-align:center; margin-top:20px;">No saved words...</div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2 style="margin-top:0;">⚙️ Settings</h2>
+            
+            <!-- SHORTCUT TIPS (REPLACED PRINT) -->
+            <div class="tips-container">
+                <div class="tip-item"><span>Check Answer</span> <span class="tip-key">Enter</span></div>
+                <div class="tip-item"><span>Skip / Save</span> <span class="tip-key">Ctrl + Q</span></div>
+                <div class="tip-item"><span>Replay Audio</span> <span class="tip-key">Ctrl + Space</span></div>
+                <div class="tip-item"><span>Peek</span> <span class="tip-key">Ctrl + P</span></div>
+            </div>
+
+            <hr style="border:0; border-top:1px solid var(--border); margin: 20px 0;">
+
+            <label>Speaker Accent</label>
+            <div class="voice-control-row">
+                <select id="voiceSelect"></select>
+                <button class="voice-preview-btn" onclick="previewVoice()" title="Test Voice">
+                    <i class="fa-solid fa-play"></i>
+                </button>
+            </div>
+            
+            <label>Speaking Speed: <span id="speedVal">1.0</span>x</label>
+            <input type="range" id="speedRange" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateSpeedVal()">
+            <button class="check-btn" onclick="closeSettings()">SAVE & CLOSE</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- START SCREEN -->
+        <div class="screen active" id="startScreen">
+            <h1 class="logo">RIFATO</h1>
+            <p class="subtitle">IELTS CAMBRIDGE EDITION</p>
+            <div style="text-align: center;"><div id="wordCountText" class="word-count-badge">Loading...</div></div>
+
+            <div class="section-title">Select Difficulty</div>
+            <div class="grid-box">
+                <div class="select-btn" onclick="setDifficulty('Easy', this)">Band 5-6</div>
+                <div class="select-btn active" onclick="setDifficulty('Medium', this)">Band 7-8</div>
+                <div class="select-btn" onclick="setDifficulty('Hard', this)">Band 9</div>
+            </div>
+
+            <div class="section-title">Select Duration</div>
+            <div class="grid-box-timer">
+                <div class="select-btn active" onclick="setTime(1, this)">1m</div>
+                <div class="select-btn" onclick="setTime(2, this)">2m</div>
+                <div class="select-btn" onclick="setTime(3, this)">3m</div>
+                <div class="select-btn" onclick="setTime(4, this)">4m</div>
+                <div class="select-btn" onclick="setTime(5, this)">5m</div>
+            </div>
+
+            <button class="launch-btn" onclick="startGame()">START EXAM 🚀</button>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div class="screen" id="gameScreen">
+            <div class="top-bar">
+                <button class="stop-btn" onclick="stopGame()">STOP</button>
+                <div class="timer" id="timerDisplay">00:00</div>
+                <div style="font-weight:bold; color:#a78bfa" id="scoreDisplay">Score: 0</div>
+            </div>
+            <div class="speaker-container" onclick="manualPlay()"><i class="fa-solid fa-volume-high"></i></div>
+            <input type="text" id="userInput" placeholder="Type here..." autocomplete="off">
+            
+            <div class="actions">
+                <button class="check-btn" onclick="checkAnswer()">CHECK</button>
+                <button class="skip-btn" onclick="skipAndSave()">Skip / Save 📥</button>
+            </div>
+
+            <div class="peek-area" onmousedown="peek(true)" onmouseup="peek(false)" onmouseleave="peek(false)" ontouchstart="peek(true)" ontouchend="peek(false)">
+                👁️ Hold to Peek: <span id="peekWord">SECRET</span>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div class="screen" id="resultScreen">
+            <div class="result-card">
+                <div style="font-size: 4rem;">🏆</div>
+                <h1 id="resultTitle">EXAM FINISHED</h1>
+                <div style="font-size: 5rem; font-weight: 900; color: var(--primary);" id="finalScore">0</div>
+                <p style="color:#94a3b8">WORDS CORRECT</p>
+                
+                <!-- RETEST BUTTONS -->
+                <div class="retest-grid">
+                    <button class="retest-btn retest-miss" onclick="startRetest('mistakes')">
+                        🚨 Retest Mistakes
+                    </button>
+                    <button class="retest-btn retest-corr" onclick="startRetest('correct')">
+                        ✅ Review Correct
+                    </button>
+                </div>
+
+                <button class="launch-btn" onclick="location.reload()">HOME MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">WEBSITE MADE BY RIFAT</div>
+
+    <script>
+        // Massive Combined List
+        const allWordsRaw = `monday tuesday wednesday thursday friday saturday sunday weekdays weekend january february march april may june july august september october november december cash debit credit card cheque in advance annual fee monthly membership interest rate deposit tuition fees poverty bank statement money management current account student account withdraw low-risk investment mortgage grace period budget deficit retail voucher coupon counterfeit money public money taxpayers money debt interest-free credit purchase partial refund annuity non-refundable mastercard visa distribution costs income finance department family finances duty-free store science politics history biology architecture law geography archaeology literature business management agriculture statistics mathematics logic physics psychology anthropology economics philosophy performing arts visual arts chemistry humanities course outline group discussion handout written work report writing research proofreading experiment experience reference textbook dictionary laptop printer student advisor teamwork module topic assessment library department computer centre classroom lecture tutor main hall attendance deadline give a talk speech computer laboratory certificate diploma placement test overseas students full-time facilities college dining room specialist knowledge international accommodation home stay primary secondary intermediate media room resources room staff commencement dissertation leaflet faculty pupils pencil feedback tasks outcomes advanced introductory extra background higher education guidelines post-secondary supervisor bachelor degree compound vocabulary student support services student retention publication foreign students schedule school reunion registrar office stationery catalogue interview newsletter competition tv program strategies research method entertainment industry leadership management display products customer special offer collecting data questionnaire survey mass media statistic profit margin poll business card training trainee merchandise manufacture recruitment yoga tai-chi keep-fit salad bar vegetarian outdoor activities leisure time disease meal protein balanced diet food pyramid vitamin carbohydrates rice pasta potatoes pizza tomatoes bread cereals minerals zinc meat seafood eggs beans milk cheese yoghurt fruit vegetables citrus fruits green pepper blackcurrant nuts egg yolk liver medicine treatment remedy nursing care nursery regular exercise field footbridge environment waterfall river mountain forest village coast reef lake valley hill cliff island peninsula earthquake avalanche tornado typhoon desertification volcano disaster catastrophe erosion landslides storm flood hurricane pond jungle oasis dam canyon greenhouse effect acid rain global warming carbon dioxide burning fossil exhaust fumes deforestation nitrogen oxide smog climate pollution temperature power plants landfill cattle wind turbine solar power hydroelectric power renewable source of energy reliable solar panels environmentally friendly oxygen chemical-free desert degradation vegetation sea level ocean currents soil conditioner coal fossil fuels firewood drought contaminated birds of prey seabirds poultry and game mammals cetacean whale primates rodents fish amphibian reptile insects octopus phylum class order family genus species livestock creature lion penguin mushroom fungus leaves seed core bark trunk twig branch flower stem roots cluster fertilizer south america north america africa asia europe australia and antarctica egypt mexico france indonesia turkey england germany china greece brazil india north korea india malaysia new zealand nigeria pakistan singapore switzerland united kingdom italy the dominican republic the philippines denmark linguistics bilingual trilingual polyglot portuguese mandarin bengali chinese hindi russian japanese german punjabi thai persian filipino french italian greek french dome palace fort castle glasshouse pyramid log cabin lighthouse hut skyscraper sculpture semi-detached house duplex terraced house town house row house bungalow thatched cottage mobile home houseboat block of flats apartment building condominium chimney bedroom basement landlord tenant rent lease neighborhood suburb sofa coffee table dormitory storey kitchen refrigerator microwave ground floor oven hallway insurance cities street lane city centre central station car park department store bridge temple embassy road system hospital garden avenue clinic dentist reception appointment staff selection colleague workshop showroom information desk employer employment unemployed technical cooperation team leaders stress ability vision confidence employee internship reasonable satisfactory dangerous safe strongly recommended poor quality satisfied disappointed efficient luxurious colored spotted striped expensive cheap tourist guided tour ticket office souvenir trip guest reservation view culture memorable single double bedded room picnic tourist attraction hostel suite aquarium train develop collect supervise mark edit revise exhibit donate surpass register support hunt persuade concentrate discuss suggest arrange borrow immigrate review learn touch energetic social ancient necessary fantastic exciting fabulous dull comfortable convenient suitable affordable voluntary mandatory compulsory temporary permanent immense vast salty extinct vulnerable pessimistic optimistic realistic practical knowledgeable flexible confident western intensive tranquil spectacular intact various orienteering caving spelunking archery ice skating scuba-diving snorkeling skateboarding bowls darts golf billiards photography painting pottery woodcarving gardening stamp collection embroidery climbing chess parachute cricket baseball basketball rugby soccer american football hockey swimming tennis squash badminton ping-pong field court pitch stadium team the discus the javelin the hammer the high jump horse racing show jumping polo cycling gymnasium athlete gym extreme sports paragliding hang-gliding skydiving abseiling snowboarding bungee jumping surfing windsurfing jet-skiing bodyboarding white-water rafting kitesurfing mountain biking jogging press-up push-up barbell treadmill judo recreation snooker walking championship canoeing refreshment square rectangular triangular polygon oval spherical spiral circular curved cylindrical measurement width length altitude imperial system metric system mass depth breadth height three dimensions frequency cargo plane shipment container ship boat lifeboat ferry hovercraft hydrofoil liner canal boat narrowboat dinghy sailing sailboat paddle steamer cabin cruiser rowing boat rowboat kayak canoe punt gondola aircraft helicopter seaplane airship hot-air balloon airport crew passenger platform hire a car automobile double-decker bus single-decker minibus school bus coach truck tanker van lorry transporter forklift truck tow truck breakdown truck pickup jeep caravan camper tractor taxi cab tram underground subway stream train freight train goods train humid hot sticky breeze chilly cold cool dry dusty freezing hot warm wet weather forecast antenna moisture local library swimming pool cafeteria cottage parliament accommodation restaurant canteen cafe bookshop sports centre city council dance studio park conversation club kindergarten helmet light musical instrument cassette silicon chip digital monitor gadget device screen breaks wheels mechanical pencil disk backpack opera orchestra concert symphony the press conductor vocalist audience festival carnival exhibition classical music theatre cinemas art gallery museum ballet television radio graphics newspaper fur metal steel aluminum copper rubber plastic ceramics glass cement stone textile cotton fabric wool leather bone paper lumber wood glue composite fiberglass concrete wax paper wood silver gold feather occupation profession designer decorator architect engineer manager waitress waiter teacher vacancy professor specialist psychologist volunteer freelance secretary craftsman work experience curriculum vitae mail address receptionist pilot guard flight attendant lecturer office assistant clerk accountant cashier captain blue white orange green grey black red yellow purple brown pink three times three times per week a gap year full time part-time midday midnight millennium century decade fortnight passport photo state government individual variety private sector practice gender creativity original inhabitant indigenous demonstration strike entrance circuit guarantee dialogue commerce carriage narrative chocolate satellite decision prototype attitude daily routine personal fulfillment activity recipient ultrasound pedestrian safety traffic jams procedures creation prize junior senior opportunity driving license process literary man-made republicans umbrella frequently updated waiting list sewer systems liberal democracy democrats lunar calendar libertarian burger videos nature conservation life expectancy fund-raising event magnet dialect ramification straight farewell welfare encyclopedia evolution revolution illiteracy robot proficiency sufficient aberration ability absence abstract academy accept access accident accommodate accompany accomplish accord account accurate accuse achieve acid acknowledge acquire across act action active activity actual adapt add addition address adequate adhere adjacent adjust administration admire admit adopt adult advance advantage adventure advertise advice advocate affair affect afford afraid agency agenda agent aggressive agree agriculture ahead aid aim air aircraft airline alarm alcohol alert alien alike alive all allege allow ally almost alone along aloud alphabet already also alter alternative although altogether always amaze ambassador ambition ambulance amend american amid among amount amuse analyse analysis ancestor ancient and angel anger angle angry animal ankle anniversary announce annoy annual another answer ant anticipate anxiety any apart apartment apologize apology apparent appeal appear appearance apple application apply appoint appointment appreciate approach appropriate approval approve approximate april area argue argument arise arm army around arrange arrangement arrest arrive arrow art article artificial artist as ash aside ask asleep aspect assault assemble assembly assert assess asset assign assignment assist assistant associate association assume assumption assure astonish at athlete atmosphere atom attach attack attain attempt attend attention attitude attorney attract attribute auction audience audio audit august aunt author authority auto autumn available avenue average avoid awake award aware away awful baby back background backward bacteria bad badge bag bake balance ball ban band bang bank bar barber bare bargain barrel base basic basin basis basket bat bath battery battle bay be beach bead beak beam bean bear beard beast beat beauty because become bed bee beef beer before beg begin behalf behave behavior behind being belief believe bell belong below belt bench bend beneath benefit beside best bet better between beyond bias bible bicycle big bike bill bin bind biography biology bird birth biscuit bit bite bitter black blade blame blank blanket blast blaze bleed blend bless blind blink block blond blood bloom blow blue board boast boat body boil bold bolt bomb bond bone book boom boot border bore born borrow boss both bother bottle bottom bounce bound boundary bow bowl box boy brain brake branch brand brave bread break breakfast breast breath breathe brick bride bridge brief brig brim brine bring brink brisk broad broil broke brood brook broom brother brow brown bruise brush brute buck budge buff bugle bulb bulk bull bump bunch bunk buoy buret burg burl burn burp burr bury bush busk buss bust busy butt buzz byre byte cage cake calf calm came camp cane cape card care carp cart case cash cast castle cat catalog catch category cattle cause caution cave cease ceiling celebrate cell cellar cement cemetery censor census cent center central central century ceremony certain chair challenge chamber champion chance change channel chaos chap chapter character charge charity charm chart chase chat cheap cheat check cheek cheer cheese chef chemical chest chicken chief child chill chimney chin chip choice choir choke choose chop chord chorus christ christian christmas church cigar cigarette cinema circle circuit circular circumstance circus cite citizen city civil claim clam clan clap clarify clash clasp class classic claw clay clean clear clerk clever click client cliff climate climb cling clinic clip cloak clock close closet cloth clothe cloud club clue coach coal coast coast coat cobweb cock code coffee coffin cog coil coin cold collapse collar colleague collect college collide collision colonel colony color colt column comb combat combine come comedy comfort comic command commence commend comment commerce commission commit committee common communicate community compact companion company compare comparison compass compel compete competition compile complain complaint complete complex complicate compliment comply compose composition compound comprehend compress comprise compromise compute computer comrade conceal concede conceit concentrate concept concern concert concession conclude conclusion concrete condemn condense condition conduct cone confer conference confess confession confide confidence confident confine confirm conflict conform confront confuse confusion congratulate congress connect connection conquer conscience conscious consensus consent consequence conservative consider considerable consist consistent console consolidate consonant conspire constant constitute constitution constrain construct consul consult consume contact contagion contain contaminate contemplate contemporary contempt contend content contest context continent continue contract contradict contrary contrast contribute control controversy convene convenient convention conversation converse convert convey convict convince cook cool cooperate cope copper copy coral cord core cork corn corner corps corpse correct correspond corridor corrupt cost costume cot cottage cotton couch cough council counsel count counter country county couple coupon courage course court cousin cover cow coward cowboy crack cradle craft cram cramp crane crank crash crate crater crawl craze crazy creak cream create creature credit creed creek creep crepe crescent crest crew crib cricket crime criminal crimson cripple crisis crisp critic criticize croak crock crocodile crook crop cross crouch crow crowd crown crucial crude cruel crumb crumble crush crust crutch cry crystal cub cube cuckoo cucumber cudgel cuff cull culprit cult cultivate culture cunning cup cupboard curb cure curfew curious curl currency current curse curtain curve cushion custody custom cut cycle cylinder cynic dab dad daffodil dagger daily dainty dairy daisy dale dam damage dame damn damp dance dandy danger dangle dare dark darling darn dart dash data date daub daughter dawn day daze dead deaf deal dean dear death debate debt decade decay decease deceit deceive december decent decide decimal deck declare decline decorate decrease decree dedicate deduce deed deep deer deface defeat defect defend defer define definite defy degrade degree deity delay delegate delete deliberate delicate delicious delight deliver dell delta demand democrat demolish demon demonstrate demur den denial denim dense dent dental deny depart depend depict deplete deplore deposit depot depress deprive depth deputy derby derelict derive descend describe desert deserve design desire desk desolate despair desperate despise despite despondent destroy detach detail detain detect deter deteriorate determine detest detour detriment devastate develop device devil devise devoid devolve devote devour devout dew diagram dial dialect dialogue diameter diamond diaper diary dice dictate dictator did die diet differ dig digest digit dignify dike dill dim dime dimension diminish dimple din dine ding dinner dip diploma direct dirt disable disadvantage disagree disappear disappoint disapprove disaster disband disc discard discern discharge disciple discipline disclose disco discomfort disconnect discontent discord discount discourse discover discredit discreet discrepancy discretion discriminate discuss disease disgrace disguise disgust dish disk dislike dislodge dismal dismiss disobey disorder dispatch dispel display displease dispose dispute disregard disrupt dissatisfy dissect dissent dissertation dissident dissolve distance distant distaste distil distinct distinguish distort distract distress distribute district disturb ditch dive diverge diverse divert divide divine division divorce divulge dizzy do docile dock doctor doctrine document dodge doe dog dogma doing doll dollar dolly dolphin domain dome domestic dominant dominate dominion don donate done donkey doom door dope dormouse dose dot double doubt dough dove down doze dozen drab draft drag dragon drain drake drama drape drastic draw drawl dread dream dreary dredge drench dress dribble drift drill drink drip drive drivel driver droll drone droop drop drought drove drown drowsy drudge drug drum drunk dry dual dub duck duct due duel duet duke dull duly dumb dummy dump dun dunce dune dung dungeon dupe duplicate dusk dust duty dwarf dwell dwindle dye dying dynamic each eager eagle ear earl early earn earnest earth ease easel east easy eat eaves ebb ebony eccentric echo eclipse economy ecstasy edge edible edify edit edition editor educate eel efface effect effeminate efficient effort egg ego eight either eject elaborate elapse elastic elbow elder elect elegant element elephant elevate eleven elf elicit eligible eliminate elite elk ell elm elope eloquent else elude emaciate emancipate embark embarrass embassy embed ember emblem embody embrace embroider emerald emerge emergency emigrate eminent emit emotion emperor emphasis empire employ empty emulate enable enamel enchant encircle enclose encore encounter encourage encroach encumber end endanger endear endeavor ending endless endorse endow endure enemy energy enervate enforce engage engine engineer english engrave engross engulf enhance enigma enjoy enlarge enlighten enlist enmity enough enrage enrich enrol ensign enslave ensure entail entangle enter enterprise entertain enthral enthusiasm entice entire entitle entity entrance entreat entrust entry enumerate envelop envelope envy epic epidemic epigram epilepsy episode epistle epitaph epoch equal equate equator equip equity equivalent era eradicate erase erect ermine erode err errand erratic error erst erupt escape eschew escort essay essence essential establish estate esteem estimate estrange eternal ether ethic ethnic etiquette eulogy eunuch evacuate evade evaluate evangelist evaporate eve even evening event ever every evidence evident evil evince evoke evolution evolve ewe exact exaggerate exalt exam examine example exasperate excavate exceed excel except excess exchange excite exclaim exclude exclusive excommunicate excrement excursion excuse execute exempt exercise exert exhale exhaust exhibit exhilarate exhort exile exist exit exodus exotic expand expanse expect expel expend expense expensive experience experiment expert expiate expire explain explicit explode exploit explore explosion export expose expound express expulsion exquisite extant extend extent exterior exterminate external extinct extinguish extol extra extract extraordinary extravagant extreme extremity extricate exult eye fable fabric face facetious facile fact factor factory faculty fade fag fail faint fair fairy faith fake fall fallacy fallow false falter fame family famine famish famous fan fanatic fancy fang far farce fare farm farrier farther fashion fast fat fatal fate father fatigue fatuous faucet fault favor fawn fay fear feast feat feather feature february federal fee feeble feed feel feign feint fell fellow felon felt female feminine fen fence fend fender ferment fern ferocious ferret ferry fertile fervor festal fester festival fetch fete fetid fetter feud fever few fiance fiasco fiat fib fiber fickle fiction fiddle fidelity field fiend fierce fife fifteen fifth fifty fig fight figure filch file filial fill fillet film filter filth fin find fine finger finish finite fir fire firm first fish fission fissure fist fit five fix flabby flag flail flair flake flame flank flannel flap flare flash flask flat flatter flavor flaw flax flea fleck fledgeling flee fleece fleet flesh flew flex flicker flier flight flimsy flinch fling flint flip flirt flit float flock flog flood floor flop flora floral florid flotilla flour flourish flow flower flu fluent fluff fluid fluke flush flute flutter flux fly foal foam fob focus fodder foe fog foil foist fold foliage folk follow folly fond food fool foot fop for forage foray forbear forbid force ford fore foreign forest forfeit forge forget forgive fork forlorn form formal format former formidable formula forsake fort forth forty forum forward fossil foster foul found four fowl fox fraction fracture fragile fragment fragrant frail frame franchise frank frantic fraud fray freak freckle free freeze freight frenzy frequent fresh fret friar friction friday friend fright frigid frill fringe frisk fritter frivol frock frog frolic from front frost froth frown frozen fruit frustrate fry fudge fuel fugitive fulfill full fully fumble fume fun function fund funeral fungus funnel funny fur furious furlong furnace furnish furniture furrow further furtive fury fuse fuss futile future gabble gadfly gag gaiety gain gait gala galaxy gale gall gallant gallery galley gallon gallop gallows gamble game gammon gander gang gaol gap gape garage garb garbage garble garden gargle garland garlic garment garner garnet garnish garret garrison garrulous garter gas gash gasp gate gather gaudy gauge gaunt gauntlet gauze gave gay gaze gazette gear gelatine gem gender general generate generation generic generous genesis genial genius genre gentle genuine genus geography geology geometry geranium germ german germinate gesticulate gesture get ghastly ghost giant gibberish gibbet giddy gift gig gigantic giggle gild gill gimlet gin ginger gipsy gird girl girth gist give glacier glad glade gladiator glamor glance gland glare glass glaze gleam glean glee glen glib glide glimmer glimpse glint glisten glitter gloat globe gloom glory gloss glove glow glue glum glut glutton gnarled gnash gnat gnaw go goad goal goat gobble god goggle gold golf gondola gone gong good goose gore gorge gorgeous gorilla gospel gossip gouge gourd gout govern gown grab grace gracious grade gradual graduate grain grammar granary grand granite grant grape graph grapple grasp grass grate grateful gratify gratis gratitude grave gravel gravity gravy gray graze grease great greed green greet grey grid grief grievance grieve grill grim grimace grime grin grind grip gripe grisly grist grit groan grocer groggy groin groom groove grope gross grotesque grotto ground group grouse grove grovel grow growl growth grub grudge gruel gruesome gruff grumble grunt guarantee guard gudgeon guerrilla guess guest guide guild guile guilt guise guitar gulf gull gullet gully gulp gum gun gurgle gush gust gut gutter guy guzzle gym gypsy`;
+
+        // --- 2. LOGIC: FILTER & SORT ---
+        let currentQueue = [];
+        let voices = [];
+        let savedDictionary = []; 
+        let currentWordAttempts = []; 
+        
+        let sessionMistakes = []; 
+        let sessionCorrect = [];  
+        
+        let state = {
+            difficulty: 'Medium',
+            duration: 1,
+            score: 0,
+            timeLeft: 0,
+            currentWord: '',
+            timerInterval: null,
+            history: [],
+            voiceIndex: 0,
+            speed: 1.0,
+            isRetest: false,
+            repeatCount: 0 
+        };
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // LOAD STORAGE
+        if(localStorage.getItem('rif_hist_v7')) state.history = JSON.parse(localStorage.getItem('rif_hist_v7'));
+        if(localStorage.getItem('rif_dict_v7')) savedDictionary = JSON.parse(localStorage.getItem('rif_dict_v7'));
+        if(localStorage.getItem('rif_voice_idx')) state.voiceIndex = parseInt(localStorage.getItem('rif_voice_idx'));
+
+        window.onload = function() {
+            renderHistory();
+            updateDictionaryUI();
+            
+            const words = new Set(allWordsRaw.trim().split(/[\s,]+/).map(w=>w.trim().toLowerCase()).filter(w=>w.length>0));
+            const count = words.size;
+            let display = count;
+            if(count > 2000) display = "2k+";
+            else if(count > 1000) display = "1k+";
+            document.getElementById('wordCountText').innerText = `There are ${display} words in this website 🤩`;
+            loadVoices();
+        };
+
+        function saveData() {
+            localStorage.setItem('rif_hist_v7', JSON.stringify(state.history));
+            localStorage.setItem('rif_dict_v7', JSON.stringify(savedDictionary));
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function getFilteredList() {
+            const allWords = allWordsRaw.trim().split(/[\s,]+/).map(w => w.trim().toLowerCase()).filter(w => w.length > 0);
+            let filtered = [];
+            
+            if (state.difficulty === 'Easy') {
+                filtered = allWords.filter(w => w.length >= 1 && w.length <= 5);
+            } else if (state.difficulty === 'Medium') {
+                filtered = allWords.filter(w => w.length >= 6 && w.length <= 8);
+            } else if (state.difficulty === 'Hard') {
+                filtered = allWords.filter(w => w.length >= 9);
+            }
+            return shuffle([...new Set(filtered)]);
+        }
+
+        function startGame() {
+            currentQueue = getFilteredList();
+            state.score = 0;
+            state.isRetest = false;
+            sessionMistakes = [];
+            sessionCorrect = [];
+            
+            state.timeLeft = state.duration * 60;
+            document.getElementById('scoreDisplay').innerText = "Score: 0";
+            
+            switchScreen('gameScreen');
+            nextWord();
+            startTimer();
+            document.getElementById('userInput').focus();
+        }
+
+        function startRetest(mode) {
+            let list = (mode === 'mistakes') ? sessionMistakes : sessionCorrect;
+            if (list.length === 0) {
+                alert(`No words in the '${mode}' category to retest from the last session!`);
+                return;
+            }
+            currentQueue = shuffle([...list]);
+            state.score = 0;
+            state.isRetest = true;
+            state.timeLeft = 99999;
+            
+            sessionMistakes = [];
+            sessionCorrect = [];
+
+            document.getElementById('scoreDisplay').innerText = "Score: 0";
+            document.getElementById('timerDisplay').innerText = "Review";
+            
+            clearInterval(state.timerInterval);
+            
+            switchScreen('gameScreen');
+            nextWord();
+            document.getElementById('userInput').focus();
+        }
+
+        function nextWord() {
+            if (currentQueue.length === 0) {
+                stopGame();
+                return;
+            }
+            state.currentWord = currentQueue.pop();
+            currentWordAttempts = [];
+            state.repeatCount = 0;
+            document.getElementById('peekWord').innerText = state.currentWord;
+            document.getElementById('userInput').value = "";
+            playAudio();
+        }
+
+        function skipAndSave() {
+            const word = state.currentWord;
+            if (!savedDictionary.includes(word)) {
+                savedDictionary.push(word);
+                updateDictionaryUI();
+                saveData();
+            }
+            playTone('skip');
+            nextWord();
+        }
+
+        function clearDictionary() {
+            if(!confirm("Clear Dictionary?")) return;
+            savedDictionary = [];
+            saveData();
+            updateDictionaryUI();
+        }
+
+        function updateDictionaryUI() {
+            const list = document.getElementById('dictList');
+            list.innerHTML = "";
+            if (savedDictionary.length === 0) {
+                list.innerHTML = '<div style="color:#64748b; font-size:0.9rem; text-align:center;">No saved words...</div>';
+                return;
+            }
+            savedDictionary.forEach(word => {
+                const item = document.createElement('div');
+                item.className = 'dict-item';
+                item.innerHTML = `<div class="dict-word">${word}</div><a href="https://www.google.com/search?q=define+${word}" target="_blank" class="dict-link">Search Meaning ↗</a>`;
+                list.prepend(item);
+            });
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('userInput');
+            const val = input.value.trim().toLowerCase();
+            const correct = state.currentWord.toLowerCase();
+            if (!val) return;
+
+            if (val === correct) {
+                playTone('win');
+                state.score++;
+                document.getElementById('scoreDisplay').innerText = `Score: ${state.score}`;
+                
+                if (currentWordAttempts.length > 0) {
+                    if(!sessionMistakes.includes(state.currentWord)) sessionMistakes.push(state.currentWord);
+                    saveToHistory();
+                } else {
+                    if(!sessionCorrect.includes(state.currentWord)) sessionCorrect.push(state.currentWord);
+                }
+                
+                input.style.borderColor = "#10b981";
+                setTimeout(() => { input.style.borderColor = "#334155"; nextWord(); }, 300);
+            } else {
+                playTone('lose');
+                currentWordAttempts.push(val); 
+                input.classList.add('shake');
+                input.style.borderColor = "#ef4444";
+                setTimeout(() => { input.classList.remove('shake'); input.style.borderColor = "#334155"; input.value = ""; }, 500);
+            }
+        }
+
+        function saveToHistory() {
+            const titleWord = currentWordAttempts[0];
+            const entry = {
+                title: titleWord,
+                target: state.currentWord,
+                mistakes: [...currentWordAttempts]
+            };
+            state.history.push(entry);
+            saveData();
+            renderHistory();
+        }
+
+        function clearHistory() {
+            if(!confirm("Clear History?")) return;
+            state.history = [];
+            saveData();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = "";
+            if (state.history.length === 0) {
+                list.innerHTML = '<div style="color:#64748b; font-size:0.9rem; text-align:center;">No mistakes yet!</div>';
+                return;
+            }
+            for (let i = state.history.length - 1; i >= 0; i--) {
+                const entry = state.history[i];
+                const item = document.createElement('details');
+                item.className = 'hist-card';
+                let mistakeHtml = '';
+                entry.mistakes.forEach(m => { mistakeHtml += `<li class="mistake-item">~~${m}~~</li>`; });
+                item.innerHTML = `<summary class="hist-summary"><span class="wrong-title">${entry.title}</span><a href="https://www.google.com/search?q=define+${entry.target}" target="_blank" class="hist-search-btn"><i class="fa-solid fa-magnifying-glass"></i></a></summary><div class="hist-details"><div class="correct-answer-row"><span>✅ ${entry.target}</span></div><ul class="mistake-list">${mistakeHtml}</ul></div>`;
+                list.appendChild(item);
+            }
+        }
+
+        function playTone(type) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (type === 'win') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(500, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime + 0.1); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            } else if (type === 'lose') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            } else if (type === 'skip') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(300, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.1); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.1);
+            }
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+        
+        function loadVoices() {
+            const all = window.speechSynthesis.getVoices();
+            const select = document.getElementById('voiceSelect');
+            select.innerHTML = '';
+
+            let hasNonMicrosoft = all.some(v => v.lang.includes('en') && !v.name.includes("Microsoft"));
+
+            all.forEach((v, index) => {
+                if (!v.lang.includes('en')) return; 
+                if (hasNonMicrosoft && v.name.includes("Microsoft")) return;
+
+                const opt = document.createElement('option');
+                opt.value = index;
+                let cleanName = v.name.replace("Google", "").replace("Microsoft", "").replace("English", "").replace("United Kingdom", "").replace("United States", "").trim();
+                opt.textContent = cleanName || v.name;
+                select.appendChild(opt);
+            });
+            
+            if(state.voiceIndex && select.querySelector(`option[value="${state.voiceIndex}"]`)) {
+                select.value = state.voiceIndex;
+            }
+        }
+        
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+        
+        function setDifficulty(level, btn) { state.difficulty = level; document.querySelectorAll('#startScreen .grid-box .select-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+        function setTime(min, btn) { state.duration = min; document.querySelectorAll('#startScreen .grid-box-timer .select-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+        
+        function startTimer() { 
+            updateTimerDisplay(); 
+            state.timerInterval = setInterval(() => { 
+                state.timeLeft--; 
+                updateTimerDisplay(); 
+                if (state.timeLeft <= 0) stopGame(); 
+            }, 1000); 
+        }
+        
+        function updateTimerDisplay() { 
+            if(state.isRetest) return; 
+            const m = Math.floor(state.timeLeft / 60).toString().padStart(2, '0'); const s = (state.timeLeft % 60).toString().padStart(2, '0'); document.getElementById('timerDisplay').innerText = `${m}:${s}`; 
+        }
+        
+        function playAudio() { 
+            window.speechSynthesis.cancel(); 
+            state.repeatCount++;
+            let textToSpeak = state.currentWord;
+            if(state.repeatCount > 1) textToSpeak = "The word is " + state.currentWord;
+
+            const u = new SpeechSynthesisUtterance(textToSpeak); 
+            u.voice = window.speechSynthesis.getVoices()[state.voiceIndex]; 
+            u.rate = state.speed; 
+            setTimeout(() => { window.speechSynthesis.speak(u); }, 10);
+        }
+        
+        function manualPlay() { playAudio(); }
+
+        function stopGame() { 
+            clearInterval(state.timerInterval); 
+            switchScreen('resultScreen'); 
+            document.getElementById('finalScore').innerText = state.score;
+            document.getElementById('resultTitle').innerText = state.isRetest ? "RETEST COMPLETE" : "EXAM FINISHED";
+        }
+        
+        function switchScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sidebar-content').forEach(c => c.style.display = 'none');
+            if(tabName === 'history') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('historyTab').style.display = 'block';
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('dictionaryTab').style.display = 'block';
+            }
+        }
+        
+        function openSettings() { if(document.getElementById('voiceSelect').options.length === 0) loadVoices(); document.getElementById('settingsModal').style.display='flex'; }
+        
+        function closeSettings() { 
+            state.voiceIndex = document.getElementById('voiceSelect').value; 
+            state.speed = document.getElementById('speedRange').value; 
+            localStorage.setItem('rif_voice_idx', state.voiceIndex);
+            document.getElementById('settingsModal').style.display='none'; 
+        }
+        
+        function updateSpeedVal() { document.getElementById('speedVal').innerText = document.getElementById('speedRange').value; }
+        
+        function previewVoice() { 
+            window.speechSynthesis.cancel(); 
+            const u = new SpeechSynthesisUtterance("Rifat Cambridge Edition"); 
+            u.voice = window.speechSynthesis.getVoices()[document.getElementById('voiceSelect').value]; 
+            window.speechSynthesis.speak(u); 
+        }
+        
+        function peek(show) { 
+            const el = document.querySelector('.peek-area span');
+            el.style.filter = show ? 'blur(0px)' : 'blur(8px)';
+            const area = document.querySelector('.peek-area');
+            if(show) area.classList.add('active');
+            else area.classList.remove('active');
+        }
+        
+        document.getElementById('userInput').addEventListener('keydown', (e) => { 
+            if (e.key === 'Enter') checkAnswer(); 
+            if (e.ctrlKey && (e.key === 'q' || e.key === 'Q')) {
+                e.preventDefault(); 
+                skipAndSave();
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => { 
+            if (e.ctrlKey && e.code === 'Space') { 
+                e.preventDefault(); 
+                manualPlay(); 
+            } 
+            if (e.ctrlKey && (e.key === 'p' || e.key === 'P')) {
+                e.preventDefault();
+                peek(true);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'p' || e.key === 'P') {
+                peek(false);
+            }
+        });
+
+    </script>
+</body>
+</html>
